@@ -82,6 +82,7 @@ model Unit {
   status UnitStatus @default(AVAILABLE)
   applications Application[]
   leases Lease[]
+  maintenanceRequests MaintenanceRequest[]
   @@unique([propertyId, unitNumber])
   @@index([status, monthlyRent])
 }
@@ -166,6 +167,7 @@ model Deposit {
 model MaintenanceRequest {
   id String @id @default(cuid())
   unitId String
+  unit Unit @relation(fields: [unitId], references: [id])
   tenantId String
   tenant User @relation(fields: [tenantId], references: [id])
   title String
