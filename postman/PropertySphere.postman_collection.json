@@ -1,0 +1,12 @@
+{
+  "info": {"name":"PropertySphere API","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable":[{"key":"baseUrl","value":"http://localhost:4000/api/v1"},{"key":"token","value":""}],
+  "item":[
+    {"name":"Health","request":{"method":"GET","url":"http://localhost:4000/health"}},
+    {"name":"Register demo tenant","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"name\":\"Demo Tenant\",\"email\":\"tenant2@example.com\",\"password\":\"DemoPass123!\",\"role\":\"TENANT\"}"},"url":"{{baseUrl}}/auth/register"}},
+    {"name":"Login demo owner","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"owner@propertysphere.demo\",\"password\":\"DemoPass123!\"}"},"url":"{{baseUrl}}/auth/login"}},
+    {"name":"List properties","request":{"method":"GET","url":"{{baseUrl}}/properties?city=Bengaluru&page=1&limit=12"}},
+    {"name":"List applications","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/applications"}},
+    {"name":"Analytics summary","request":{"method":"GET","url":"{{baseUrl}}/analytics/summary"}}
+  ]
+}

@@ -1,0 +1,1 @@
+import {describe,it,expect} from 'vitest';import {render,screen} from '@testing-library/react';import {Status} from './UI';describe('Status',()=>{it('renders status label',()=>{render(<Status value="Approved"/>);expect(screen.getByText('Approved')).toBeTruthy();});});

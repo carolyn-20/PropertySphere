@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  ADMIN
+  OWNER
+  BROKER
+  TENANT
+  FACILITY_MANAGER
+}
+enum UnitStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+enum LeaseStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  OVERDUE
+}
+enum MaintenanceStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(TENANT)
+  createdAt DateTime @default(now())
+  properties Property[]
+  applications Application[]
+  leases Lease[]
+  maintenance MaintenanceRequest[]
+}
+model Property {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id])
+  name String
+  description String?
+  address String
+  city String
+  latitude Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+  units Unit[]
+  listings Listing[]
+  @@index([city])
+}
+model Unit {
+  id String @id @default(cuid())
+  propertyId String
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unitNumber String
+  bedrooms Int
+  bathrooms Int
+  areaSqFt Int
+  monthlyRent Decimal @db.Decimal(12,2)
+  status UnitStatus @default(AVAILABLE)
+  applications Application[]
+  leases Lease[]
+  @@unique([propertyId, unitNumber])
+  @@index([status, monthlyRent])
+}
+model Listing {
+  id String @id @default(cuid())
+  propertyId String
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  title String
+  description String
+  published Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+model Inquiry {
+  id String @id @default(cuid())
+  listingId String
+  name String
+  email String
+  message String
+  createdAt DateTime @default(now())
+}
+model Visit {
+  id String @id @default(cuid())
+  unitId String
+  visitorName String
+  visitAt DateTime
+  status String @default("SCHEDULED")
+  createdAt DateTime @default(now())
+}
+model Application {
+  id String @id @default(cuid())
+  tenantId String
+  tenant User @relation(fields: [tenantId], references: [id])
+  unitId String
+  unit Unit @relation(fields: [unitId], references: [id])
+  status ApplicationStatus @default(PENDING)
+  message String?
+  createdAt DateTime @default(now())
+  @@unique([tenantId, unitId])
+  @@index([unitId, status])
+}
+model Lease {
+  id String @id @default(cuid())
+  unitId String
+  unit Unit @relation(fields: [unitId], references: [id])
+  tenantId String
+  tenant User @relation(fields: [tenantId], references: [id])
+  startDate DateTime
+  endDate DateTime
+  monthlyRent Decimal @db.Decimal(12,2)
+  deposit Decimal @db.Decimal(12,2)
+  status LeaseStatus @default(DRAFT)
+  createdAt DateTime @default(now())
+  rentSchedules RentSchedule[]
+  @@index([unitId, status, startDate, endDate])
+}
+model RentSchedule {
+  id String @id @default(cuid())
+  leaseId String
+  lease Lease @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  dueDate DateTime
+  amount Decimal @db.Decimal(12,2)
+  status PaymentStatus @default(PENDING)
+  @@unique([leaseId, dueDate])
+}
+model Payment {
+  id String @id @default(cuid())
+  scheduleId String?
+  amount Decimal @db.Decimal(12,2)
+  method String
+  providerRef String? @unique
+  status PaymentStatus @default(PENDING)
+  paidAt DateTime?
+  createdAt DateTime @default(now())
+}
+model Deposit {
+  id String @id @default(cuid())
+  leaseId String
+  amount Decimal @db.Decimal(12,2)
+  status String @default("HELD")
+  returnedAt DateTime?
+}
+model MaintenanceRequest {
+  id String @id @default(cuid())
+  unitId String
+  tenantId String
+  tenant User @relation(fields: [tenantId], references: [id])
+  title String
+  description String
+  priority String @default("MEDIUM")
+  status MaintenanceStatus @default(OPEN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, priority])
+}
+model Document {
+  id String @id @default(cuid())
+  ownerId String
+  relatedType String
+  relatedId String
+  fileName String
+  storageKey String
+  createdAt DateTime @default(now())
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actorId String?
+  action String
+  entity String
+  entityId String
+  metadata Json?
+  createdAt DateTime @default(now())
+  @@index([entity, entityId])
+}

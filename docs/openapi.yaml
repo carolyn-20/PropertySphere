@@ -1,0 +1,75 @@
+openapi: 3.0.3
+info:
+  title: PropertySphere REST API
+  version: 1.0.0
+  description: Core property and rental lifecycle API. Bearer JWT required on protected routes.
+servers:
+  - url: http://localhost:4000/api/v1
+paths:
+  /auth/register:
+    post:
+      summary: Register a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, password], properties: {name: {type: string}, email: {type: string, format: email}, password: {type: string, minLength: 8}, role: {type: string}}}
+      responses: {'201': {description: Registered}, '409': {description: Email exists}}
+  /auth/login:
+    post:
+      summary: Login and issue JWT
+      responses: {'200': {description: Token}, '401': {description: Invalid credentials}}
+  /properties:
+    get:
+      summary: Search properties, paginated
+      parameters: [{name: city, in: query, schema: {type: string}}, {name: page, in: query, schema: {type: integer, default: 1}}, {name: limit, in: query, schema: {type: integer, default: 12, maximum: 50}}]
+      responses: {'200': {description: Page of properties}}
+    post:
+      summary: Create property (owner/admin)
+      security: [{bearerAuth: []}]
+      responses: {'201': {description: Created}, '401': {description: Unauthorized}, '403': {description: Forbidden}}
+  /properties/{id}:
+    get:
+      summary: Property details
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {description: Property details}, '404': {description: Missing}}
+  /applications:
+    get: {summary: List applications, security: [{bearerAuth: []}], responses: {'200': {description: Applications}}}
+    post: {summary: Submit application, security: [{bearerAuth: []}], responses: {'201': {description: Submitted}, '409': {description: Duplicate or unavailable unit}}}
+  /applications/{id}/decision:
+    patch: {summary: Approve or reject application, security: [{bearerAuth: []}], responses: {'200': {description: Decision}, '403': {description: Forbidden}}}
+  /leases:
+    get: {summary: List leases, security: [{bearerAuth: []}], responses: {'200': {description: Leases}}}
+    post: {summary: Create lease draft (requires approved application), security: [{bearerAuth: []}], responses: {'201': {description: Draft}, '409': {description: Approval required}}}
+  /leases/{id}/activate:
+    post: {summary: Activate lease after approval and overlap checks, security: [{bearerAuth: []}], responses: {'200': {description: Activated}, '409': {description: Conflict/overlap}}}
+  /payments:
+    get: {summary: List payments, security: [{bearerAuth: []}], responses: {'200': {description: Payments}}}
+    post: {summary: Record payment (demo; no gateway charge), security: [{bearerAuth: []}], responses: {'201': {description: Recorded}, '409': {description: Duplicate reference}}}
+  /maintenance:
+    get: {summary: List requests, security: [{bearerAuth: []}], responses: {'200': {description: Requests}}}
+    post: {summary: Create request, security: [{bearerAuth: []}], responses: {'201': {description: Created}}}
+  /maintenance/{id}/status:
+    patch: {summary: Update maintenance status, security: [{bearerAuth: []}], responses: {'200': {description: Updated}}}
+  /units:
+    get: {summary: List units, responses: {'200': {description: Units}}}
+    post: {summary: Create unit (owner/admin), security: [{bearerAuth: []}], responses: {'201': {description: Created}}}
+  /listings:
+    get: {summary: List published listings, responses: {'200': {description: Listings}}}
+    post: {summary: Create listing (owner/admin), security: [{bearerAuth: []}], responses: {'201': {description: Created}}}
+  /inquiries:
+    get: {summary: List inquiries, security: [{bearerAuth: []}], responses: {'200': {description: Inquiries}}}
+    post: {summary: Submit inquiry, responses: {'201': {description: Created}}}
+  /visits:
+    get: {summary: List site visits, security: [{bearerAuth: []}], responses: {'200': {description: Visits}}}
+    post: {summary: Schedule visit, responses: {'201': {description: Scheduled}}}
+  /rent-schedules:
+    get: {summary: List rent schedules, security: [{bearerAuth: []}], responses: {'200': {description: Schedules}}}
+  /documents:
+    get: {summary: List document metadata, security: [{bearerAuth: []}], responses: {'200': {description: Metadata}}}
+    post: {summary: Create document metadata record, security: [{bearerAuth: []}], responses: {'201': {description: Created}}}
+  /analytics/summary:
+    get: {summary: Property analytics summary, responses: {'200': {description: Metrics}}}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}

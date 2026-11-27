@@ -1,0 +1,1 @@
+import {Router} from 'express';import {prisma} from '../prisma';import {auth} from '../middleware/auth';const router=Router();router.get('/',auth,async(_req,res)=>res.json(await prisma.rentSchedule.findMany({include:{lease:{include:{unit:{include:{property:true}},tenant:{select:{name:true}}}}},orderBy:{dueDate:'asc'}})));export default router;
